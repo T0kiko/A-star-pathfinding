@@ -11,6 +11,7 @@ public class GridGeneration : MonoBehaviour
     [Header("Grid size")]
     public int xAmount;
     public int yAmount;
+    public bool generateMaze;
 
     [Header("Wall amount")]
     public int wallChance;
@@ -58,6 +59,8 @@ public class GridGeneration : MonoBehaviour
             }
         }
         gridData.Clear();
+        startSquare = null;
+        targetSquare = null;
 
         gridArray = new SquareData[xAmount, yAmount];
 
@@ -69,28 +72,38 @@ public class GridGeneration : MonoBehaviour
                 newSquare.transform.position = new Vector3(x * squareSizeOffset, y * squareSizeOffset, 0);
                 newSquare.transform.parent = transform;
 
-                SquareData squareData;
-
-                if (newSquare.GetComponent<SquareData>())
-                {
-                    squareData = newSquare.GetComponent<SquareData>();
-                }
-                else
+                SquareData squareData = newSquare.GetComponent<SquareData>();
+                if (squareData == null)
                 {
                     squareData = newSquare.AddComponent<SquareData>();
                 }
 
                 gridArray[x, y] = squareData;
-                gridData.Add(newSquare.GetComponent<SquareData>());
-                squareData.xCoord = x; squareData.yCoord = y;
+                gridData.Add(squareData);
+                squareData.xCoord = x;
+                squareData.yCoord = y;
+                //SquareData squareData;
 
-                if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, wallChance) == 1)
-                {
-                    squareData.SetWall();
-                }
+                //if (newSquare.GetComponent<SquareData>())
+                //{
+                //    squareData = newSquare.GetComponent<SquareData>();
+                //}
+                //else
+                //{
+                //    squareData = newSquare.AddComponent<SquareData>();
+                //}
+
+                //gridArray[x, y] = squareData;
+                //gridData.Add(newSquare.GetComponent<SquareData>());
+                //squareData.xCoord = x; squareData.yCoord = y;
+
+                //if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, wallChance) == 1)
+                //{
+                //    squareData.SetWall();
+                //}
             }
         }
-
+        ApplyWallsOrMaze();
         FitCameraToGrid();
     }
 
@@ -177,7 +190,7 @@ public class GridGeneration : MonoBehaviour
                     startSquare.ResetEverything();
                     startSquare = null;
                 }
-                
+
                 clickedSquare?.ResetEverything();
             }
         }
@@ -250,18 +263,20 @@ public class GridGeneration : MonoBehaviour
             gridData[i].ResetEverything();
         }
 
-        
+        ReadInputValues();
 
         startSquare = null;
         targetSquare = null;
 
-        foreach (var squareData in gridData)
-        {
-            if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, wallChance) == 1)
-            {
-                squareData.SetWall();
-            }
-        }
+        ApplyWallsOrMaze();
+
+        //foreach (var squareData in gridData)
+        //{
+        //    if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, wallChance) == 1)
+        //    {
+        //        squareData.SetWall();
+        //    }
+        //}
     }
 
     public void Solve()
@@ -309,5 +324,92 @@ public class GridGeneration : MonoBehaviour
         float horizontalSize = (gridWidth * 0.5f) / cam.aspect;
 
         cam.orthographicSize = Mathf.Max(verticalSize, horizontalSize) * padding;
+    }
+
+    private void ApplyWallsOrMaze()
+    {
+        if (xAmount <= 0 || yAmount <= 0) return;
+
+        if (generateMaze)
+        {
+            CarveMaze();
+        }
+        else
+        {
+            foreach (var squareData in gridData)
+            {
+                squareData.ResetEverything();
+                if (!squareData.start && !squareData.target && wallChance > 0 && Random.Range(0, wallChance) == 1)
+                {
+                    squareData.SetWall();
+                }
+            }
+        }
+    }
+
+    private void CarveMaze()
+    {
+        // Fill entire grid with walls first
+        for (int x = 0; x < xAmount; x++)
+        {
+            for (int y = 0; y < yAmount; y++)
+            {
+                gridArray[x, y].ResetEverything();
+                gridArray[x, y].SetWall();
+            }
+        }
+
+        // Odd coordinates work best so walls stay as 1-cell dividers between corridors
+        int startX = 0;
+        int startY = 0;
+        if (xAmount >= 3) startX = Mathf.Min(1, xAmount - 1);
+        if (yAmount >= 3) startY = Mathf.Min(1, yAmount - 1);
+
+        Stack<Vector2Int> stack = new Stack<Vector2Int>();
+        gridArray[startX, startY].ResetEverything();
+        stack.Push(new Vector2Int(startX, startY));
+
+        Vector2Int[] dirs =
+        {
+            new Vector2Int(0, 1),
+            new Vector2Int(0, -1),
+            new Vector2Int(1, 0),
+            new Vector2Int(-1, 0)
+        };
+
+        while (stack.Count > 0)
+        {
+            Vector2Int current = stack.Peek();
+            List<Vector2Int> unvisitedNeighbors = new List<Vector2Int>();
+
+            foreach (var dir in dirs)
+            {
+                int nx = current.x + dir.x * 2;
+                int ny = current.y + dir.y * 2;
+
+                if (nx >= 0 && nx < xAmount && ny >= 0 && ny < yAmount && gridArray[nx, ny].wall)
+                {
+                    unvisitedNeighbors.Add(new Vector2Int(nx, ny));
+                }
+            }
+
+            if (unvisitedNeighbors.Count > 0)
+            {
+                Vector2Int chosen = unvisitedNeighbors[Random.Range(0, unvisitedNeighbors.Count)];
+
+                // Carve wall between current and chosen
+                int midX = (current.x + chosen.x) / 2;
+                int midY = (current.y + chosen.y) / 2;
+                gridArray[midX, midY].ResetEverything();
+
+                // Carve chosen cell
+                gridArray[chosen.x, chosen.y].ResetEverything();
+                stack.Push(chosen);
+            }
+            else
+            {
+                stack.Pop();
+            }
+        }
     }
 }

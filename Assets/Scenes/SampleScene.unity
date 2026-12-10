@@ -2155,6 +2155,7 @@ MonoBehaviour:
   gridSquarePrefab: {fileID: 5297034094751769135, guid: b327ce931084edc4c905a3d2d7aaf0cc, type: 3}
   xAmount: 100
   yAmount: 100
+  generateMaze: 1
   wallChance: 2
   xField: {fileID: 1428452359}
   yField: {fileID: 51573342}
@@ -2163,7 +2164,7 @@ MonoBehaviour:
   gridData: []
   startSquare: {fileID: 0}
   targetSquare: {fileID: 0}
-  coroutineTime: 0.01
+  coroutineTime: 0.001
 --- !u!1 &1645470424
 GameObject:
   m_ObjectHideFlags: 0
