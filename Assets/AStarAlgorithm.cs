@@ -38,6 +38,7 @@ public class AStarAlgorithm
                 current.TargetFound();
                 Retrace(start, target);
                 yield break;
+                //return;
             }
 
             foreach (SquareData neighbour in GetNeighbours(current))

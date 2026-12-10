@@ -87,7 +87,18 @@ public class SquareData : MonoBehaviour
         h_text.text = "H: " + h_cost.ToString();
     }
 
-    public void Reset()
+    public void ResetColors()
+    {
+        if (!wall && !start && !target)
+        {
+            spriteRenderer.color = Color.white;
+            f_text.text = "";
+            g_text.text = "";
+            h_text.text = "";
+        }
+    }
+
+    public void ResetEverything()
     {
         f_cost = 0;
         h_cost = 0;

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Unity.VisualScripting;
+using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -65,10 +67,11 @@ public class GridGeneration : MonoBehaviour
     private void Update()
     {
         if (keyboard == null || mouse == null) return;
+        bool shiftDown = keyboard.shiftKey.isPressed;
 
-        if (keyboard.rKey.wasPressedThisFrame)
+        if (!shiftDown && keyboard.rKey.wasPressedThisFrame)
         {
-            SetStartTargetWalls();
+            ResetEverything();
         }
 
         if (keyboard.sKey.wasPressedThisFrame)
@@ -76,7 +79,6 @@ public class GridGeneration : MonoBehaviour
             Solve();
         }
 
-        bool shiftDown = keyboard.shiftKey.isPressed;
 
         if (!shiftDown && mouse.leftButton.wasPressedThisFrame)
         {
@@ -97,15 +99,15 @@ public class GridGeneration : MonoBehaviour
                     }
                     else if (!targetSquare)
                     {
-                        startSquare.Reset();
+                        startSquare.ResetEverything();
                         startSquare = hit.transform.GetComponent<SquareData>();
                         startSquare.SetStart();
                     }
                     else
                     {
-                        targetSquare.Reset();
+                        targetSquare.ResetEverything();
                         targetSquare = null;
-                        startSquare.Reset();
+                        startSquare.ResetEverything();
                         startSquare = hit.transform.GetComponent<SquareData>();
                         startSquare.SetStart();
                     }
@@ -129,15 +131,15 @@ public class GridGeneration : MonoBehaviour
                 }
                 else if (!startSquare)
                 {
-                    targetSquare.Reset();
+                    targetSquare.ResetEverything();
                     targetSquare = hit.transform.GetComponent<SquareData>();
                     targetSquare.SetTarget();
                 }
                 else
                 {
-                    startSquare.Reset();
+                    startSquare.ResetEverything();
                     startSquare = null;
-                    targetSquare.Reset();
+                    targetSquare.ResetEverything();
                     targetSquare = hit.transform.GetComponent<SquareData>();
                     targetSquare.SetTarget();
                 }
@@ -153,7 +155,7 @@ public class GridGeneration : MonoBehaviour
 
             if (hit.collider != null)
             {
-                hit.transform.GetComponent<SquareData>()?.Reset();
+                hit.transform.GetComponent<SquareData>()?.ResetEverything();
             }
         }
 
@@ -171,11 +173,11 @@ public class GridGeneration : MonoBehaviour
         }
     }
 
-    public void SetStartTargetWalls()
+    public void ResetEverything()
     {
         for (int i = 0; i < gridData.Count; i++)
         {
-            gridData[i].Reset();
+            gridData[i].ResetEverything();
         }
 
         
@@ -202,6 +204,8 @@ public class GridGeneration : MonoBehaviour
                 square.h_cost = 0;
                 square.f_cost = 0;
                 square.parent = null;
+
+                square.ResetColors();
             }
 
             aStarAlgorithm.open.Clear();
@@ -211,6 +215,7 @@ public class GridGeneration : MonoBehaviour
             aStarAlgorithm.start = startSquare;
             aStarAlgorithm.grid = gridData;
             StartCoroutine(aStarAlgorithm.Solve());
+            //aStarAlgorithm.Solve();
         }
     }
 
