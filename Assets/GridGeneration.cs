@@ -8,15 +8,21 @@ public class GridGeneration : MonoBehaviour
 {
     public GameObject gridSquarePrefab;
 
+    [Header("Grid size")]
     public int xAmount;
     public int yAmount;
 
+    [Header("Wall amount")]
+    public int wallChance;
+
     public TMP_InputField xField;
     public TMP_InputField yField;
+    public TMP_InputField wallField;
 
     public float squareSize;
 
     public List<SquareData> gridData;
+    public SquareData[,] gridArray;
 
     public SquareData startSquare;
     public SquareData targetSquare;
@@ -27,11 +33,13 @@ public class GridGeneration : MonoBehaviour
     public float coroutineTime;
 
     public AStarAlgorithm aStarAlgorithm;
+    private Camera mainCam;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         keyboard = Keyboard.current; mouse = Mouse.current;
+        mainCam = Camera.main;
 
         aStarAlgorithm = new AStarAlgorithm();
 
@@ -42,15 +50,16 @@ public class GridGeneration : MonoBehaviour
     {
         float squareSizeOffset = squareSize + 0.1f; // Add a bit offset so there would be a visible gap to distinguish every square from each other
 
-        if (gridData.Count > 0)
+        for (int i = 0; i < gridData.Count; i++)
         {
-            foreach (var grid in gridData)
+            if (gridData[i] != null)
             {
-                //gridData.Remove(grid);
-                Destroy(grid.gameObject);
+                Destroy(gridData[i].gameObject);
             }
-            gridData.Clear();
         }
+        gridData.Clear();
+
+        gridArray = new SquareData[xAmount, yAmount];
 
         for (int x = 0; x < xAmount; x++)
         {
@@ -71,10 +80,11 @@ public class GridGeneration : MonoBehaviour
                     squareData = newSquare.AddComponent<SquareData>();
                 }
 
+                gridArray[x, y] = squareData;
                 gridData.Add(newSquare.GetComponent<SquareData>());
                 squareData.xCoord = x; squareData.yCoord = y;
 
-                if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, 10) == 1)
+                if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, wallChance) == 1)
                 {
                     squareData.SetWall();
                 }
@@ -99,60 +109,46 @@ public class GridGeneration : MonoBehaviour
             Solve();
         }
 
+        bool leftClicked = mouse.leftButton.wasPressedThisFrame;
+        bool rightClicked = mouse.rightButton.wasPressedThisFrame;
+        bool leftHeld = mouse.leftButton.isPressed;
+        bool rightHeld = mouse.rightButton.isPressed;
 
-        if (!shiftDown && mouse.leftButton.wasPressedThisFrame)
+        if ((leftClicked || rightClicked || leftHeld || rightHeld) && TryGetSquareUnderMouse(out SquareData clickedSquare, strictSquareBounds: true))
         {
-            Vector2 mousePosition = mouse.position.ReadValue();
-
-            Ray ray = Camera.main.ScreenPointToRay(mousePosition);
-            RaycastHit2D hit = Physics2D.GetRayIntersection(ray, 100);
-
-            if (hit.collider != null)
+            if (!shiftDown && leftClicked)
             {
-                Debug.Log(hit.transform.name);
-                if (hit.transform.GetComponent<SquareData>())
+                if (!startSquare)
                 {
-                    if (!startSquare)
-                    {
-                        startSquare = hit.transform.GetComponent<SquareData>();
-                        startSquare.SetStart();
-                    }
-                    else if (!hit.transform.GetComponent<SquareData>().target)
-                    {
-                        startSquare.ResetEverything();
-                        startSquare = hit.transform.GetComponent<SquareData>();
-                        startSquare.SetStart();
-                    }
-                    else
-                    {
-                        targetSquare.ResetEverything();
-                        targetSquare = null;
-                        startSquare.ResetEverything();
-                        startSquare = hit.transform.GetComponent<SquareData>();
-                        startSquare.SetStart();
-                    }
+                    startSquare = clickedSquare;
+                    startSquare.SetStart();
+                }
+                else if (!clickedSquare.target)
+                {
+                    startSquare.ResetEverything();
+                    startSquare = clickedSquare;
+                    startSquare.SetStart();
+                }
+                else
+                {
+                    targetSquare.ResetEverything();
+                    targetSquare = null;
+                    startSquare.ResetEverything();
+                    startSquare = clickedSquare;
+                    startSquare.SetStart();
                 }
             }
-        }
-
-        if (!shiftDown && mouse.rightButton.wasPressedThisFrame)
-        {
-            Vector2 mousePosition = mouse.position.ReadValue();
-
-            Ray ray = Camera.main.ScreenPointToRay(mousePosition);
-            RaycastHit2D hit = Physics2D.GetRayIntersection(ray, 100);
-
-            if (hit.collider != null)
+            else if (!shiftDown && rightClicked)
             {
                 if (!targetSquare)
                 {
-                    targetSquare = hit.transform.GetComponent<SquareData>();
+                    targetSquare = clickedSquare;
                     targetSquare.SetTarget();
                 }
-                else if (!hit.transform.GetComponent<SquareData>().start)
+                else if (!clickedSquare.start)
                 {
                     targetSquare.ResetEverything();
-                    targetSquare = hit.transform.GetComponent<SquareData>();
+                    targetSquare = clickedSquare;
                     targetSquare.SetTarget();
                 }
                 else
@@ -160,46 +156,29 @@ public class GridGeneration : MonoBehaviour
                     startSquare.ResetEverything();
                     startSquare = null;
                     targetSquare.ResetEverything();
-                    targetSquare = hit.transform.GetComponent<SquareData>();
+                    targetSquare = clickedSquare;
                     targetSquare.SetTarget();
                 }
             }
-        }
-
-        if (shiftDown && mouse.rightButton.isPressed)
-        {
-            Vector2 mousePosition = mouse.position.ReadValue();
-
-            Ray ray = Camera.main.ScreenPointToRay(mousePosition);
-            RaycastHit2D hit = Physics2D.GetRayIntersection(ray, 100);
-
-            if (hit.collider != null)
+            else if (shiftDown && leftHeld)
             {
-                hit.transform.GetComponent<SquareData>()?.ResetEverything();
+                clickedSquare.SetWall();
+            }
+            else if (shiftDown && rightHeld)
+            {
 
-                if (hit.transform.GetComponent<SquareData>().target)
+                if (clickedSquare.target)
                 {
                     targetSquare.ResetEverything();
                     targetSquare = null;
                 }
-                else if (hit.transform.GetComponent<SquareData>().start)
+                else if (clickedSquare.start)
                 {
                     startSquare.ResetEverything();
                     startSquare = null;
                 }
-            }
-        }
-
-        if (shiftDown && mouse.leftButton.isPressed)
-        {
-            Vector2 mousePosition = mouse.position.ReadValue();
-
-            Ray ray = Camera.main.ScreenPointToRay(mousePosition);
-            RaycastHit2D hit = Physics2D.GetRayIntersection(ray, 100);
-
-            if (hit.collider != null)
-            {
-                hit.transform.GetComponent<SquareData>()?.SetWall();
+                
+                clickedSquare?.ResetEverything();
             }
         }
 
@@ -208,6 +187,44 @@ public class GridGeneration : MonoBehaviour
             ReadInputValues();
             GenerateGrid();
         }
+    }
+
+    private bool TryGetSquareUnderMouse(out SquareData square, bool strictSquareBounds = false)
+    {
+        square = null;
+        if (mainCam == null || mouse == null || gridArray == null || xAmount <= 0 || yAmount <= 0)
+            return false;
+
+        float step = squareSize + 0.1f;
+        Vector2 screenPos = mouse.position.ReadValue();
+
+        // Distance from camera to z = 0 plane
+        float zDistance = Mathf.Abs(mainCam.transform.position.z);
+        Vector3 worldPos = mainCam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, zDistance));
+
+        Vector3 relativePos = worldPos - transform.position;
+
+        int x = Mathf.RoundToInt(relativePos.x / step);
+        int y = Mathf.RoundToInt(relativePos.y / step);
+
+        if (x < 0 || x >= xAmount || y < 0 || y >= yAmount)
+            return false;
+
+        if (strictSquareBounds)
+        {
+            float centerX = x * step;
+            float centerY = y * step;
+            float halfExtent = squareSize * 0.5f;
+
+            if (Mathf.Abs(relativePos.x - centerX) > halfExtent ||
+                Mathf.Abs(relativePos.y - centerY) > halfExtent)
+            {
+                return false;
+            }
+        }
+
+        square = gridArray[x, y];
+        return square != null;
     }
 
     public void ReadInputValues()
@@ -219,6 +236,10 @@ public class GridGeneration : MonoBehaviour
         if (int.TryParse(yField.text, out int value_y))
         {
             yAmount = value_y;
+        }
+        if (int.TryParse(wallField.text, out int value_wall))
+        {
+            wallChance = value_wall;
         }
     }
 
@@ -236,7 +257,7 @@ public class GridGeneration : MonoBehaviour
 
         foreach (var squareData in gridData)
         {
-            if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, 10) == 1)
+            if (!squareData.wall && !squareData.start && !squareData.target && Random.Range(0, wallChance) == 1)
             {
                 squareData.SetWall();
             }
@@ -270,7 +291,7 @@ public class GridGeneration : MonoBehaviour
 
     private void FitCameraToGrid(float padding = 1.15f)
     {
-        Camera cam = Camera.main;
+        Camera cam = mainCam;
         if (cam == null || !cam.orthographic || xAmount <= 0 || yAmount <= 0)
             return;
 

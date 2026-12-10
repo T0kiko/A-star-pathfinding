@@ -14,9 +14,7 @@ public class SquareData : MonoBehaviour
     public float g_cost;
     public float h_cost;
 
-    public TMP_Text f_text;
-    public TMP_Text g_text;
-    public TMP_Text h_text;
+    public TMP_Text cost;
 
     public SquareData parent;
 
@@ -63,11 +61,13 @@ public class SquareData : MonoBehaviour
     public void Neighbour()
     {
         spriteRenderer.color = Color.purple;
+        cost.gameObject.SetActive(true);
     }
 
     public void Current()
     {
         spriteRenderer.color = Color.yellow;
+        cost.gameObject.SetActive(true);
     }
 
     public void TargetFound()
@@ -78,13 +78,14 @@ public class SquareData : MonoBehaviour
     public void Path()
     {
         spriteRenderer.color = Color.blue;
+        cost.gameObject.SetActive(true);
     }
 
     public void UpdateValues()
     {
-        f_text.text = "F: " + f_cost.ToString();
-        g_text.text = "G: " + g_cost.ToString();
-        h_text.text = "H: " + h_cost.ToString();
+        cost.text = $"G: { g_cost.ToString()} " +
+            $"H: {h_cost.ToString()}\n" +
+            $"F: {f_cost.ToString()}";
     }
 
     public void ResetColors()
@@ -92,9 +93,7 @@ public class SquareData : MonoBehaviour
         if (!wall && !start && !target)
         {
             spriteRenderer.color = Color.white;
-            f_text.text = "";
-            g_text.text = "";
-            h_text.text = "";
+            cost.text = "";
         }
     }
 
@@ -107,6 +106,8 @@ public class SquareData : MonoBehaviour
         start = false;
         target = false;
         wall = false;
+        cost.text = "";
+        cost.gameObject.SetActive(false);
         spriteRenderer.color = Color.white;
     }
 }
