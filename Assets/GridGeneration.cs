@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Unity.VisualScripting;
-using UnityEditor.Rendering;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class GridGeneration : MonoBehaviour
 {
@@ -10,6 +10,9 @@ public class GridGeneration : MonoBehaviour
 
     public int xAmount;
     public int yAmount;
+
+    public TMP_InputField xField;
+    public TMP_InputField yField;
 
     public float squareSize;
 
@@ -32,7 +35,22 @@ public class GridGeneration : MonoBehaviour
 
         aStarAlgorithm = new AStarAlgorithm();
 
+        GenerateGrid();
+    }
+
+    void GenerateGrid()
+    {
         float squareSizeOffset = squareSize + 0.1f; // Add a bit offset so there would be a visible gap to distinguish every square from each other
+
+        if (gridData.Count > 0)
+        {
+            foreach (var grid in gridData)
+            {
+                //gridData.Remove(grid);
+                Destroy(grid.gameObject);
+            }
+            gridData.Clear();
+        }
 
         for (int x = 0; x < xAmount; x++)
         {
@@ -183,6 +201,24 @@ public class GridGeneration : MonoBehaviour
             {
                 hit.transform.GetComponent<SquareData>()?.SetWall();
             }
+        }
+
+        if (keyboard.gKey.wasPressedThisFrame)
+        {
+            ReadInputValues();
+            GenerateGrid();
+        }
+    }
+
+    public void ReadInputValues()
+    {
+        if (int.TryParse(xField.text, out int value))
+        {
+            xAmount = value;
+        }
+        if (int.TryParse(yField.text, out int value_y))
+        {
+            yAmount = value_y;
         }
     }
 
