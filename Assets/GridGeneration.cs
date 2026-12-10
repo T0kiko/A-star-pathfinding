@@ -21,6 +21,8 @@ public class GridGeneration : MonoBehaviour
     Keyboard keyboard;
     Mouse mouse;
 
+    public float coroutineTime;
+
     public AStarAlgorithm aStarAlgorithm;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -97,7 +99,7 @@ public class GridGeneration : MonoBehaviour
                         startSquare = hit.transform.GetComponent<SquareData>();
                         startSquare.SetStart();
                     }
-                    else if (!targetSquare)
+                    else if (!hit.transform.GetComponent<SquareData>().target)
                     {
                         startSquare.ResetEverything();
                         startSquare = hit.transform.GetComponent<SquareData>();
@@ -129,7 +131,7 @@ public class GridGeneration : MonoBehaviour
                     targetSquare = hit.transform.GetComponent<SquareData>();
                     targetSquare.SetTarget();
                 }
-                else if (!startSquare)
+                else if (!hit.transform.GetComponent<SquareData>().start)
                 {
                     targetSquare.ResetEverything();
                     targetSquare = hit.transform.GetComponent<SquareData>();
@@ -156,6 +158,17 @@ public class GridGeneration : MonoBehaviour
             if (hit.collider != null)
             {
                 hit.transform.GetComponent<SquareData>()?.ResetEverything();
+
+                if (hit.transform.GetComponent<SquareData>().target)
+                {
+                    targetSquare.ResetEverything();
+                    targetSquare = null;
+                }
+                else if (hit.transform.GetComponent<SquareData>().start)
+                {
+                    startSquare.ResetEverything();
+                    startSquare = null;
+                }
             }
         }
 

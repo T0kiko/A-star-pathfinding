@@ -1054,6 +1054,7 @@ MonoBehaviour:
   gridData: []
   startSquare: {fileID: 0}
   targetSquare: {fileID: 0}
+  coroutineTime: 0.01
 --- !u!1 &1645470424
 GameObject:
   m_ObjectHideFlags: 0

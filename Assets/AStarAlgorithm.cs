@@ -13,11 +13,13 @@ public class AStarAlgorithm
 
     private SquareData current;
 
+    public float coroutineTime;
+
     public IEnumerator Solve()
     {
         while (open.Count > 0)
         {
-            yield return new WaitForSeconds(0.1f);
+            yield return new WaitForSeconds(coroutineTime);
             current = open[0];
 
             for (int i = 0;  i < open.Count; i++)
