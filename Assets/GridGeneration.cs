@@ -11,14 +11,15 @@ public class GridGeneration : MonoBehaviour
     [Header("Grid size")]
     public int xAmount;
     public int yAmount;
-    public bool generateMaze;
 
     [Header("Wall amount")]
     public int wallChance;
+    public bool generateMaze;
 
     public TMP_InputField xField;
     public TMP_InputField yField;
     public TMP_InputField wallField;
+    public Toggle mazeToggle;
 
     public float squareSize;
 
@@ -265,6 +266,11 @@ public class GridGeneration : MonoBehaviour
 
         ReadInputValues();
 
+        if (mazeToggle != null)
+        {
+            generateMaze = mazeToggle.isOn;
+        }
+
         startSquare = null;
         targetSquare = null;
 
@@ -304,6 +310,7 @@ public class GridGeneration : MonoBehaviour
         }
     }
 
+    // FitCameraToGrid is made with the help of AI, unrelated to the AStarAlgorithm and makes it easier to see the whole grid if the size is changed
     private void FitCameraToGrid(float padding = 1.15f)
     {
         Camera cam = mainCam;
@@ -326,6 +333,7 @@ public class GridGeneration : MonoBehaviour
         cam.orthographicSize = Mathf.Max(verticalSize, horizontalSize) * padding;
     }
 
+    // Made with AI, unrelated the algorithm in the way that this was made later to allow random maze to be generated.
     private void ApplyWallsOrMaze()
     {
         if (xAmount <= 0 || yAmount <= 0) return;
@@ -347,6 +355,7 @@ public class GridGeneration : MonoBehaviour
         }
     }
 
+    // CarveMaze is made with AI, unrelated to the algorithm other than to visualise it with a maze for fun.
     private void CarveMaze()
     {
         // Fill entire grid with walls first
